@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tham gia Quiz - Chủ đề 4 (HĐTN 12)</title>
+  <style>
+    :root {
+      --bg-1: #050d24;
+      --bg-2: #0d2b6b;
+      --gold: #f5b82e;
+      --gold-soft: rgba(245, 184, 46, 0.25);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 50% 10%, var(--bg-2), var(--bg-1) 70%);
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+    .app { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 14px; }
+    .card {
+      background: rgba(8, 20, 56, 0.88);
+      border: 1.5px solid var(--gold);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+    .brand { text-align: center; font-weight: 800; color: var(--gold); letter-spacing: 0.4px; }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    input, button {
+      width: 100%;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    input {
+      padding: 14px;
+      border: 1.5px solid rgba(245, 184, 46, 0.55);
+      background: rgba(3, 10, 28, 0.9);
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+    button {
+      padding: 15px;
+      border: 1.5px solid var(--gold);
+      background: linear-gradient(135deg, #d99b16, #f7c948);
+      color: #081330;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .timer-wrap {
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      margin: 10px 0 6px;
+    }
+    .timer-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22c55e, #f5b82e 65%, #ef4444);
+      transition: width 0.12s linear;
+    }
+    .question-text { font-size: 18px; line-height: 1.45; font-weight: 700; margin: 8px 0 0; }
+    .options { display: grid; gap: 10px; }
+    .opt-btn {
+      text-align: left;
+      background: rgba(13, 37, 89, 0.95);
+      color: var(--text);
+      border: 1.5px solid var(--gold-soft);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .opt-btn.selected { border-color: var(--gold); background: rgba(245, 184, 46, 0.25); }
+    .opt-btn.correct { border-color: #4ade80; background: rgba(22, 163, 74, 0.35); }
+    .opt-btn.wrong { border-color: #f87171; background: rgba(220, 38, 38, 0.35); }
+    .badge {
+      min-width: 30px; height: 30px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--gold); color: #081330; font-weight: 900;
+    }
+    .status { text-align: center; font-size: 15px; line-height: 1.45; }
+    .hidden { display: none; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,0.12); text-align: left; }
+    th { color: var(--gold); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <div class="brand">AI LÀ TRIỆU PHÚ — CHỦ ĐỀ 4 (HĐTN 12)</div>
+      <div class="meta">
+        <span>Người chơi: <strong id="playerNameLabel">Chưa vào</strong></span>
+        <span class="tabular">Điểm: <strong id="scoreLabel">0</strong> | Hạng: <strong id="rankLabel">-</strong></span>
+      </div>
+    </div>
+
+    <div id="joinCard" class="card">
+      <h2 style="margin:0 0 10px; font-size:18px;">Nhập tên để tham gia</h2>
+      <input id="nameInput" type="text" maxlength="40" placeholder="Ví dụ: Nguyễn Minh Anh - 12A1" />
+      <button id="joinBtn">Vào phòng thi</button>
+    </div>
+
+    <div id="gameCard" class="card hidden">
+      <div class="meta">
+        <span id="qCounter">Câu 0/30</span>
+        <span id="qLevel" style="color:var(--gold);"></span>
+        <span class="tabular" id="timerText">20.0s</span>
+      </div>
+      <div class="timer-wrap"><div id="timerBar" class="timer-bar"></div></div>
+      <div id="questionText" class="question-text">Đang chờ MC bắt đầu cuộc thi...</div>
+      <div id="optionsBox" class="options" style="margin-top:14px;"></div>
+      <div id="feedbackBox" class="status" style="margin-top:12px; color:var(--gold);"></div>
+    </div>
+
+    <div id="boardCard" class="card hidden">
+      <h3 style="margin:0 0 10px; color:var(--gold);">Bảng xếp hạng (Đồng hạng nếu bằng điểm & thời gian)</h3>
+      <table>
+        <thead>
+          <tr><th>Hạng</th><th>Tên</th><th>Điểm</th><th>Tổng T.gian đúng</th></tr>
+        </thead>
+        <tbody id="boardBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const LETTERS = ["A", "B", "C", "D"];
+    const STORAGE_ID = "quiz_hdtn12_cd4_id_v1";
+    const STORAGE_NAME = "quiz_hdtn12_cd4_name_v1";
+
+    let playerId = localStorage.getItem(STORAGE_ID) || "";
+    let currentQuestionIndex = -1;
+    let questionEndAt = 0;
+    let selectedOption = null;
+    let rafId = null;
+
+    const joinCard = document.getElementById("joinCard");
+    const gameCard = document.getElementById("gameCard");
+    const boardCard = document.getElementById("boardCard");
+    const nameInput = document.getElementById("nameInput");
+    const joinBtn = document.getElementById("joinBtn");
+    const playerNameLabel = document.getElementById("playerNameLabel");
+    const scoreLabel = document.getElementById("scoreLabel");
+    const rankLabel = document.getElementById("rankLabel");
+    const qCounter = document.getElementById("qCounter");
+    const qLevel = document.getElementById("qLevel");
+    const timerText = document.getElementById("timerText");
+    const timerBar = document.getElementById("timerBar");
+    const questionText = document.getElementById("questionText");
+    const optionsBox = document.getElementById("optionsBox");
+    const feedbackBox = document.getElementById("feedbackBox");
+    const boardBody = document.getElementById("boardBody");
+
+    nameInput.value = localStorage.getItem(STORAGE_NAME) || "";
+
+    function applySnapshot(snap) {
+      if (!snap) return;
+      playerId = snap.playerId;
+      localStorage.setItem(STORAGE_ID, playerId);
+      playerNameLabel.textContent = snap.name;
+      scoreLabel.textContent = snap.score;
+      rankLabel.textContent = snap.rank ? `#${snap.rank}` : "-";
+
+      joinCard.classList.add("hidden");
+      gameCard.classList.remove("hidden");
+
+      if (snap.phase === "LOBBY") {
+        questionText.textContent = "Đã vào phòng! Vui lòng chờ MC bấm Bắt đầu cuộc thi.";
+        optionsBox.innerHTML = "";
+        feedbackBox.textContent = "";
+        boardCard.classList.add("hidden");
+      } else if (snap.phase === "QUESTION" && snap.question) {
+        renderQuestion(snap.question, snap.myAnswer);
+        boardCard.classList.add("hidden");
+      } else if (snap.phase === "REVEAL" && snap.reveal) {
+        renderReveal(snap.reveal, snap.myAnswer);
+      } else if (snap.phase === "LEADERBOARD" || snap.phase === "FINISHED") {
+        renderLeaderboard(snap.leaderboard, snap.phase === "FINISHED");
+      }
+    }
+
+    function startTimerLoop() {
+      cancelAnimationFrame(rafId);
+      const tick = () => {
+        const leftMs = Math.max(0, questionEndAt - Date.now());
+        timerText.textContent = `${(leftMs / 1000).toFixed(1)}s`;
+        timerBar.style.width = `${(leftMs / 20000) * 100}%`;
+        if (leftMs > 0) rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function renderQuestion(q, existingAnswer = null) {
+      currentQuestionIndex = q.questionIndex;
+      questionEndAt = q.questionEndAt;
+      selectedOption = existingAnswer ? existingAnswer.optionIndex : null;
+
+      qCounter.textContent = `Câu ${q.questionIndex + 1}/${q.totalQuestions}`;
+      qLevel.textContent = q.level || "";
+      questionText.textContent = q.prompt;
+      feedbackBox.textContent = existingAnswer
+        ? `Đã khóa đáp án ${LETTERS[existingAnswer.optionIndex]} (${existingAnswer.elapsedMs}ms). Chờ hết giờ...`
+        : "Chọn 1 đáp án trước khi hết 20 giây.";
+
+      optionsBox.innerHTML = "";
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn" + (selectedOption === idx ? " selected" : "");
+        btn.disabled = Boolean(existingAnswer);
+        btn.innerHTML = `<span class="badge">${LETTERS[idx]}</span><span>${opt}</span>`;
+        btn.onclick = () => sendAnswer(idx);
+        optionsBox.appendChild(btn);
+      });
+      startTimerLoop();
+    }
+
+    function sendAnswer(optionIndex) {
+      if (selectedOption !== null) return;
+      selectedOption = optionIndex;
+      [...optionsBox.children].forEach((b, i) => {
+        b.disabled = true;
+        if (i === optionIndex) b.classList.add("selected");
+      });
+      socket.emit(
+        "player:answer",
+        { playerId, questionIndex: currentQuestionIndex, optionIndex },
+        (res) => {
+          if (!res || !res.ok) {
+            feedbackBox.textContent = "Đã hết giờ hoặc không thể ghi nhận đáp án.";
+            return;
+          }
+          scoreLabel.textContent = res.score;
+          feedbackBox.textContent = `Đã chốt ${LETTERS[optionIndex]} lúc ${res.elapsedMs}ms. Chờ công bố đáp án...`;
+        }
+      );
+    }
+
+    function renderReveal(reveal, myAnswer = null) {
+      cancelAnimationFrame(rafId);
+      timerText.textContent = "0.0s";
+      timerBar.style.width = "0%";
+      [...optionsBox.children].forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === reveal.correctIndex) btn.classList.add("correct");
+        if (myAnswer && myAnswer.optionIndex === idx && idx !== reveal.correctIndex) {
+          btn.classList.add("wrong");
+        }
+      });
+      const correctLetter = LETTERS[reveal.correctIndex];
+      if (!myAnswer) {
+        feedbackBox.textContent = `Hết giờ! Đáp án đúng là ${correctLetter} (+0 điểm).`;
+      } else if (myAnswer.isCorrect) {
+        feedbackBox.textContent = `Chính xác! Đáp án ${correctLetter} (+10 điểm, ${myAnswer.elapsedMs}ms).`;
+      } else {
+        feedbackBox.textContent = `Chưa đúng. Đáp án đúng là ${correctLetter} (+0 điểm).`;
+      }
+    }
+
+    function renderLeaderboard(rows, isFinal) {
+      boardCard.classList.remove("hidden");
+      feedbackBox.textContent = isFinal
+        ? "Cuộc thi đã kết thúc! Cảm ơn bạn đã tham gia."
+        : "Đang hiển thị bảng xếp hạng...";
+      boardBody.innerHTML = (rows || [])
+        .slice(0, 30)
+        .map(
+          (r) => `
+          <tr style="${r.playerId === playerId ? 'background:rgba(245,184,46,0.22);' : ''}">
+            <td class="tabular"><strong>#${r.rank}</strong></td>
+            <td>${r.name}</td>
+            <td class="tabular"><strong>${r.score}</strong></td>
+            <td class="tabular">${(r.correctTimeMs / 1000).toFixed(2)}s</td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    joinBtn.onclick = () => {
+      const name = nameInput.value.trim();
+      if (!name) return alert("Vui lòng nhập họ tên hoặc lớp.");
+      localStorage.setItem(STORAGE_NAME, name);
+      socket.emit("player:join", { playerId, name }, (res) => {
+        if (res && res.ok) applySnapshot(res.snapshot);
+      });
+    };
+
+    socket.on("game:question", (q) => {
+      if (!playerId) return;
+      boardCard.classList.add("hidden");
+      renderQuestion(q, null);
+    });
+
+    socket.on("game:reveal", (reveal) => {
+      if (!playerId) return;
+      socket.emit("player:sync", { playerId }, (res) => {
+        if (res && res.ok) {
+          scoreLabel.textContent = res.snapshot.score;
+          rankLabel.textContent = res.snapshot.rank ? `#${res.snapshot.rank}` : "-";
+          renderReveal(reveal, res.snapshot.myAnswer);
+        }
+      });
+    });
+
+    socket.on("game:leaderboard", (data) => {
+      if (!playerId) return;
+      socket.emit("player:sync", { playerId }, (res) => {
+        if (res && res.ok) {
+          scoreLabel.textContent = res.snapshot.score;
+          rankLabel.textContent = res.snapshot.rank ? `#${res.snapshot.rank}` : "-";
+        }
+      });
+      renderLeaderboard(data.leaderboard, false);
+    });
+
+    socket.on("game:finished", (data) => {
+      if (!playerId) return;
+      socket.emit("player:sync", { playerId }, (res) => {
+        if (res && res.ok) {
+          scoreLabel.textContent = res.snapshot.score;
+          rankLabel.textContent = res.snapshot.rank ? `#${res.snapshot.rank}` : "-";
+        }
+      });
+      renderLeaderboard(data.leaderboard, true);
+    });
+
+    socket.on("game:reset", () => {
+      if (!playerId) return;
+      scoreLabel.textContent = "0";
+      rankLabel.textContent = "-";
+      socket.emit("player:sync", { playerId }, (res) => {
+        if (res && res.ok) applySnapshot(res.snapshot);
+      });
+    });
+
+    socket.on("connect", () => {
+      if (playerId) {
+        socket.emit("player:sync", { playerId }, (res) => {
+          if (res && res.ok) applySnapshot(res.snapshot);
+        });
+      }
+    });
+  </script>
+</body>
+</html>

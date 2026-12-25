@@ -1,0 +1,18 @@
+{
+  "name": "quiz-chu-de-4-hdtn12",
+  "version": "1.0.0",
+  "description": "Game trac nghiem truc tuyen thoi gian thuc Chu de 4 HDTN 12 (30 cau x 20s)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1",
+    "xlsx": "^0.18.5"
+  }
+}
